@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Calculator">
+  <title>Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      overflow: hidden;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 430px;
+      padding: 0 0 env(safe-area-inset-bottom, 20px);
+    }
+
+    .display {
+      padding: 20px 24px 12px;
+      text-align: right;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .expression {
+      font-size: 22px;
+      color: #1a7a1a;
+      min-height: 28px;
+      word-break: break-all;
+      line-height: 1.3;
+    }
+
+    .current {
+      font-size: 72px;
+      font-weight: 200;
+      color: #00ff41;
+      line-height: 1.1;
+      word-break: break-all;
+      transition: font-size 0.1s ease;
+    }
+
+    .current.shrink {
+      font-size: 48px;
+    }
+
+    .current.shrink2 {
+      font-size: 36px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 8px 12px 16px;
+    }
+
+    button {
+      height: 80px;
+      border-radius: 50px;
+      border: none;
+      font-size: 28px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: opacity 0.1s ease, transform 0.08s ease;
+      outline: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button:active {
+      opacity: 0.6;
+      transform: scale(0.96);
+    }
+
+    .btn-function {
+      background: #1c3a1c;
+      color: #00ff41;
+    }
+
+    .btn-operator {
+      background: #003300;
+      color: #00ff41;
+      border: 1.5px solid #00ff41;
+    }
+
+    .btn-operator.active {
+      background: #00ff41;
+      color: #000;
+    }
+
+    .btn-number {
+      background: #111;
+      color: #00ff41;
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+      border-radius: 50px;
+      text-align: left;
+      padding-left: 32px;
+    }
+
+    .btn-equals {
+      background: #00cc33;
+      color: #000;
+    }
+
+    .btn-equals:active {
+      background: #009922;
+    }
+
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(0, 255, 65, 0.25);
+      transform: scale(0);
+      animation: ripple-anim 0.4s linear;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    @media (max-height: 700px) {
+      button { height: 68px; font-size: 24px; }
+      .display { min-height: 120px; }
+      .current { font-size: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="current" id="current">0</div>
+    </div>
+    <div class="buttons">
+      <button class="btn-function" data-action="clear">AC</button>
+      <button class="btn-function" data-action="sign">+/−</button>
+      <button class="btn-function" data-action="percent">%</button>
+      <button class="btn-operator" data-action="operator" data-value="÷">÷</button>
+
+      <button class="btn-number" data-action="digit" data-value="7">7</button>
+      <button class="btn-number" data-action="digit" data-value="8">8</button>
+      <button class="btn-number" data-action="digit" data-value="9">9</button>
+      <button class="btn-operator" data-action="operator" data-value="×">×</button>
+
+      <button class="btn-number" data-action="digit" data-value="4">4</button>
+      <button class="btn-number" data-action="digit" data-value="5">5</button>
+      <button class="btn-number" data-action="digit" data-value="6">6</button>
+      <button class="btn-operator" data-action="operator" data-value="−">−</button>
+
+      <button class="btn-number" data-action="digit" data-value="1">1</button>
+      <button class="btn-number" data-action="digit" data-value="2">2</button>
+      <button class="btn-number" data-action="digit" data-value="3">3</button>
+      <button class="btn-operator" data-action="operator" data-value="+">+</button>
+
+      <button class="btn-number btn-zero" data-action="digit" data-value="0">0</button>
+      <button class="btn-number" data-action="decimal">.</button>
+      <button class="btn-equals" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      current: '0',
+      previous: null,
+      operator: null,
+      waitingForOperand: false,
+      expression: '',
+    };
+
+    const display = document.getElementById('current');
+    const expressionEl = document.getElementById('expression');
+
+    function updateDisplay() {
+      display.textContent = state.current;
+      expressionEl.textContent = state.expression;
+      const len = state.current.length;
+      display.className = 'current' + (len > 9 ? ' shrink2' : len > 6 ? ' shrink' : '');
+    }
+
+    function formatNumber(num) {
+      if (isNaN(num) || !isFinite(num)) return 'Error';
+      const str = String(parseFloat(num.toPrecision(12)));
+      if (str.length > 12) {
+        return parseFloat(num.toPrecision(9)).toExponential();
+      }
+      return str;
+    }
+
+    function calculate(a, b, op) {
+      const x = parseFloat(a), y = parseFloat(b);
+      switch (op) {
+        case '+': return x + y;
+        case '−': return x - y;
+        case '×': return x * y;
+        case '÷': return y === 0 ? NaN : x / y;
+      }
+    }
+
+    function handleAction(action, value) {
+      switch (action) {
+        case 'digit':
+          if (state.waitingForOperand) {
+            state.current = value;
+            state.waitingForOperand = false;
+          } else {
+            state.current = state.current === '0' ? value : state.current + value;
+          }
+          break;
+
+        case 'decimal':
+          if (state.waitingForOperand) {
+            state.current = '0.';
+            state.waitingForOperand = false;
+          } else if (!state.current.includes('.')) {
+            state.current += '.';
+          }
+          break;
+
+        case 'operator':
+          if (state.operator && !state.waitingForOperand) {
+            const result = calculate(state.previous, state.current, state.operator);
+            state.current = formatNumber(result);
+            state.previous = state.current;
+          } else {
+            state.previous = state.current;
+          }
+          state.operator = value;
+          state.waitingForOperand = true;
+          state.expression = state.previous + ' ' + value;
+
+          document.querySelectorAll('.btn-operator').forEach(b => {
+            b.classList.toggle('active', b.dataset.value === value);
+          });
+          break;
+
+        case 'equals':
+          if (state.operator && state.previous !== null) {
+            const result = calculate(state.previous, state.current, state.operator);
+            state.expression = state.previous + ' ' + state.operator + ' ' + state.current + ' =';
+            state.current = formatNumber(result);
+            state.previous = null;
+            state.operator = null;
+            state.waitingForOperand = true;
+            document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active'));
+          }
+          break;
+
+        case 'clear':
+          state.current = '0';
+          state.previous = null;
+          state.operator = null;
+          state.waitingForOperand = false;
+          state.expression = '';
+          document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active'));
+          break;
+
+        case 'sign':
+          if (state.current !== '0') {
+            state.current = state.current.startsWith('-')
+              ? state.current.slice(1)
+              : '-' + state.current;
+          }
+          break;
+
+        case 'percent':
+          state.current = formatNumber(parseFloat(state.current) / 100);
+          break;
+      }
+      updateDisplay();
+    }
+
+    function ripple(btn, e) {
+      const r = document.createElement('span');
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left - size / 2;
+      const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top - size / 2;
+      r.className = 'ripple';
+      r.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px`;
+      btn.appendChild(r);
+      setTimeout(() => r.remove(), 400);
+    }
+
+    document.querySelector('.buttons').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      ripple(btn, e);
+      handleAction(btn.dataset.action, btn.dataset.value);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key >= '0' && e.key <= '9') handleAction('digit', e.key);
+      else if (e.key === '.') handleAction('decimal');
+      else if (e.key === '+') handleAction('operator', '+');
+      else if (e.key === '-') handleAction('operator', '−');
+      else if (e.key === '*') handleAction('operator', '×');
+      else if (e.key === '/') { e.preventDefault(); handleAction('operator', '÷'); }
+      else if (e.key === 'Enter' || e.key === '=') handleAction('equals');
+      else if (e.key === 'Escape') handleAction('clear');
+      else if (e.key === '%') handleAction('percent');
+      else if (e.key === 'Backspace') {
+        if (state.current.length > 1 && !state.waitingForOperand) {
+          state.current = state.current.slice(0, -1) || '0';
+          updateDisplay();
+        }
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>

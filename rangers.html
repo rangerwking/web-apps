@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rangers">
+  <title>Texas Rangers</title>
+  <style>
+    :root {
+      --blue: #003278;
+      --red: #C0111F;
+      --silver: #C4CED4;
+      --bg: #08090f;
+      --card: #111420;
+      --border: #1c1f30;
+      --text: #e8eaf6;
+      --muted: #6b7099;
+      --green: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(160deg, #001b4d 0%, #000d2b 100%);
+      border-bottom: 2px solid var(--red);
+      padding: 18px 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      width: 52px; height: 52px;
+      background: var(--red);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 900; font-style: italic; color: #fff;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.15), 0 4px 16px rgba(192,17,31,0.4);
+      flex-shrink: 0;
+    }
+
+    .header-info h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+    .header-info .sub { font-size: 12px; color: var(--silver); margin-top: 1px; }
+
+    #live-pill {
+      margin-left: auto;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px; font-weight: 800; letter-spacing: 1px;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    .live-dot {
+      width: 7px; height: 7px;
+      background: #fff;
+      border-radius: 50%;
+      animation: blink 1.2s infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── Layout ── */
+    main { padding: 16px; max-width: 640px; margin: 0 auto; }
+
+    .section-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--muted);
+      margin: 20px 0 10px;
+    }
+
+    .section-label:first-child { margin-top: 4px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    /* ── Scoreboard ── */
+    .scoreboard { padding: 18px 20px 14px; }
+
+    .sb-row {
+      display: flex;
+      align-items: center;
+      padding: 7px 0;
+    }
+
+    .sb-row + .sb-row { border-top: 1px solid var(--border); }
+
+    .sb-team { flex: 1; }
+    .sb-name { font-size: 17px; font-weight: 700; }
+    .sb-name.highlight { color: #6fa3ff; }
+    .sb-record { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .sb-score {
+      font-size: 44px; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-width: 58px; text-align: right;
+      line-height: 1;
+    }
+
+    .sb-score.dim { color: var(--muted); }
+
+    .sb-meta {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 14px;
+    }
+
+    .inning-chip {
+      background: rgba(0,50,120,0.7);
+      border: 1px solid rgba(100,150,255,0.2);
+      color: #a0c0ff;
+      font-size: 13px; font-weight: 700;
+      padding: 5px 14px; border-radius: 20px;
+    }
+
+    .last-play {
+      font-size: 12px; color: var(--muted);
+      line-height: 1.5; flex: 1;
+    }
+
+    /* ── Count ── */
+    .count-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      gap: 8px;
+    }
+
+    .count-cell { text-align: center; }
+    .count-name {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+    }
+
+    .dots { display: flex; gap: 5px; justify-content: center; }
+
+    .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      border: 2px solid #2a2d42; background: transparent;
+      transition: background .15s, border-color .15s;
+    }
+
+    .dot.b.on { background: var(--green); border-color: var(--green); }
+    .dot.s.on { background: var(--red); border-color: var(--red); }
+    .dot.o.on { background: #f97316; border-color: #f97316; }
+
+    /* ── Matchup ── */
+    .matchup {
+      display: grid; grid-template-columns: 1fr 36px 1fr;
+      align-items: center; gap: 8px;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+
+    .mu-player {}
+    .mu-label { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+    .mu-name { font-size: 14px; font-weight: 600; line-height: 1.2; }
+    .mu-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .mu-right { text-align: right; }
+    .mu-vs { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+    /* ── Batting table ── */
+    .stats-table { width: 100%; border-collapse: collapse; }
+
+    .stats-table thead tr { background: rgba(0,0,0,0.4); }
+
+    .stats-table th {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted);
+      padding: 8px 10px; text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stats-table th:first-child { text-align: left; }
+
+    .stats-table td {
+      padding: 10px 10px; font-size: 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: right; color: var(--muted);
+    }
+
+    .stats-table tr:last-child td { border-bottom: none; }
+    .stats-table td:first-child { text-align: left; color: var(--text); font-weight: 500; }
+    .stats-table td.highlight { color: var(--text); font-weight: 700; }
+
+    /* ── Recent results ── */
+    .result-row {
+      display: flex; align-items: center;
+      padding: 14px 18px; gap: 14px;
+    }
+
+    .result-row + .result-row { border-top: 1px solid var(--border); }
+
+    .wl-badge {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 800;
+    }
+
+    .wl-badge.W { background: rgba(34,197,94,.15); color: var(--green); }
+    .wl-badge.L { background: rgba(192,17,31,.15); color: var(--red); }
+
+    .result-info { flex: 1; min-width: 0; }
+    .result-opp { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .result-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .result-score { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .result-score.W { color: var(--green); }
+    .result-score.L { color: var(--red); }
+
+    /* ── Next game ── */
+    .next-card {
+      background: linear-gradient(135deg, rgba(0,50,120,.5) 0%, rgba(0,20,60,.7) 100%);
+      border: 1px solid rgba(100,150,255,.2);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .next-time { font-size: 36px; font-weight: 800; color: #7ab3ff; line-height: 1; }
+    .next-date { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+    .next-matchup {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 14px;
+    }
+
+    .next-vs-label {
+      font-size: 12px; font-weight: 700;
+      background: rgba(255,255,255,.08);
+      padding: 4px 10px; border-radius: 10px;
+      color: var(--muted);
+    }
+
+    .next-opp { font-size: 20px; font-weight: 700; }
+
+    .next-venue {
+      font-size: 12px; color: var(--muted);
+      margin-top: 10px; display: flex; align-items: center; gap: 5px;
+    }
+
+    /* ── States ── */
+    .loading {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 80px 20px; color: var(--muted); gap: 16px;
+    }
+
+    .spinner {
+      width: 38px; height: 38px;
+      border: 3px solid var(--border); border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: rgba(192,17,31,.1); border: 1px solid rgba(192,17,31,.3);
+      border-radius: 14px; padding: 20px; text-align: center;
+      color: #ff7b87; font-size: 14px; line-height: 1.6;
+    }
+
+    .refresh-note {
+      text-align: center; font-size: 11px; color: var(--muted);
+      padding: 12px 0 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">T</div>
+  <div class="header-info">
+    <h1>Texas Rangers</h1>
+    <div class="sub" id="header-sub">Loading…</div>
+  </div>
+  <div id="live-pill">
+    <div class="live-dot"></div>
+    LIVE
+  </div>
+</header>
+
+<main id="app">
+  <div class="loading">
+    <div class="spinner"></div>
+    <span>Loading game data…</span>
+  </div>
+</main>
+
+<script>
+const TEAM_ID = 140;
+const API = 'https://statsapi.mlb.com/api/v1';
+let refreshTimer = null;
+
+// ── Utilities ────────────────────────────────────────────
+
+function todayStr() {
+  return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+}
+
+function shiftDate(base, days) {
+  const d = new Date(base + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString('en-CA');
+}
+
+async function get(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+function fmtTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-US', {
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+  });
+}
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric'
+  });
+}
+
+function fmtShortDate(str) {
+  return new Date(str + 'T12:00:00').toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric'
+  });
+}
+
+function inningStr(ls) {
+  if (!ls) return '';
+  const arrow = ls.isTopInning ? '▲' : '▼';
+  return `${arrow} ${ls.currentInningOrdinal || ls.currentInning || ''}`;
+}
+
+function dots(count, max, cls) {
+  return Array.from({ length: max }, (_, i) =>
+    `<div class="dot ${cls}${i < count ? ' on' : ''}"></div>`
+  ).join('');
+}
+
+// ── Main loader ──────────────────────────────────────────
+
+async function load() {
+  try {
+    const today = todayStr();
+    const schedule = await get(
+      `${API}/schedule?sportId=1&teamId=${TEAM_ID}&hydrate=linescore,decisions,team&date=${today}`
+    );
+
+    const games = schedule.dates?.[0]?.games ?? [];
+    const live = games.find(g =>
+      ['In Progress', 'Live'].includes(g.status.detailedState)
+    );
+
+    if (live) {
+      document.getElementById('live-pill').style.display = 'flex';
+      await renderLive(live.gamePk);
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(load, 30000);
+    } else {
+      document.getElementById('live-pill').style.display = 'none';
+      await renderOffday();
+    }
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+// ── Live game view ───────────────────────────────────────
+
+async function renderLive(gamePk) {
+  const feed = await get(`https://statsapi.mlb.com/api/v1.1/game/${gamePk}/feed/live`);
+
+  const gd = feed.gameData;
+  const ld = feed.liveData;
+  const ls = ld.linescore;
+  const bs = ld.boxscore;
+
+  const away = gd.teams.away;
+  const home = gd.teams.home;
+  const awayRuns = ls.teams.away.runs ?? 0;
+  const homeRuns = ls.teams.home.runs ?? 0;
+
+  const rangersHome = home.id === TEAM_ID;
+  const rangersRuns = rangersHome ? homeRuns : awayRuns;
+  const oppRuns    = rangersHome ? awayRuns : homeRuns;
+  const opp        = rangersHome ? away : home;
+
+  const balls   = ls.balls   ?? 0;
+  const strikes = ls.strikes ?? 0;
+  const outs    = ls.outs    ?? 0;
+
+  const batter  = ls.offense?.batter;
+  const pitcher = ls.defense?.pitcher;
+  const lastPlay = ld.plays?.currentPlay?.result?.description ?? '';
+
+  // Rangers batters who have batted
+  const side = rangersHome ? 'home' : 'away';
+  const players = Object.values(bs.teams[side]?.players ?? {})
+    .filter(p => (p.stats?.batting?.atBats ?? 0) > 0)
+    .sort((a, b) => (b.stats.batting.hits ?? 0) - (a.stats.batting.hits ?? 0))
+    .slice(0, 6);
+
+  const winning = rangersRuns > oppRuns ? 'WINNING' : rangersRuns < oppRuns ? 'LOSING' : 'TIED';
+  document.getElementById('header-sub').textContent =
+    `${inningStr(ls)} · ${winning} ${rangersRuns}–${oppRuns}`;
+
+  let html = `
+    <div class="section-label">Live Scoreboard</div>
+    <div class="card">
+      <div class="scoreboard">
+        <div class="sb-row">
+          <div class="sb-team">
+            <div class="sb-name${away.id === TEAM_ID ? ' highlight' : ''}">${away.teamName}</div>
+            <div class="sb-record">${rec(away)}</div>
+          </div>
+          <div class="sb-score${awayRuns <= homeRuns ? ' dim' : ''}">${awayRuns}</div>
+        </div>
+        <div class="sb-row">
+          <div class="sb-team">
+            <div class="sb-name${home.id === TEAM_ID ? ' highlight' : ''}">${home.teamName}</div>
+            <div class="sb-record">${rec(home)}</div>
+          </div>
+          <div class="sb-score${homeRuns <= awayRuns ? ' dim' : ''}">${homeRuns}</div>
+        </div>
+        <div class="sb-meta">
+          <div class="inning-chip">${inningStr(ls)}</div>
+          ${lastPlay ? `<div class="last-play">${lastPlay}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="count-strip">
+        <div class="count-cell">
+          <div class="count-name">Balls</div>
+          <div class="dots">${dots(balls, 4, 'b')}</div>
+        </div>
+        <div class="count-cell">
+          <div class="count-name">Strikes</div>
+          <div class="dots">${dots(strikes, 3, 's')}</div>
+        </div>
+        <div class="count-cell">
+          <div class="count-name">Outs</div>
+          <div class="dots">${dots(outs, 3, 'o')}</div>
+        </div>
+      </div>
+
+      ${batter || pitcher ? `
+      <div class="matchup">
+        <div class="mu-player">
+          <div class="mu-label">At Bat</div>
+          <div class="mu-name">${batter?.fullName ?? '—'}</div>
+          ${batter?.jerseyNumber ? `<div class="mu-sub">#${batter.jerseyNumber}</div>` : ''}
+        </div>
+        <div class="mu-vs">VS</div>
+        <div class="mu-player mu-right">
+          <div class="mu-label" style="text-align:right">Pitching</div>
+          <div class="mu-name">${pitcher?.fullName ?? '—'}</div>
+          ${pitcher?.jerseyNumber ? `<div class="mu-sub">#${pitcher.jerseyNumber}</div>` : ''}
+        </div>
+      </div>` : ''}
+    </div>
+  `;
+
+  if (players.length > 0) {
+    html += `
+      <div class="section-label">Rangers Batting Today</div>
+      <div class="card">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>H</th>
+              <th>AB</th>
+              <th>R</th>
+              <th>RBI</th>
+              <th>BB</th>
+              <th>K</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${players.map(p => {
+              const b = p.stats.batting;
+              const hasHits = (b.hits ?? 0) > 0;
+              return `<tr>
+                <td>${p.person.fullName.split(' ').slice(-1)[0]}</td>
+                <td class="${hasHits ? 'highlight' : ''}">${b.hits ?? 0}</td>
+                <td>${b.atBats ?? 0}</td>
+                <td>${b.runs ?? 0}</td>
+                <td>${b.rbi ?? 0}</td>
+                <td>${b.baseOnBalls ?? 0}</td>
+                <td>${b.strikeOuts ?? 0}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  html += `<div class="refresh-note">Auto-refreshes every 30 seconds</div>`;
+  document.getElementById('app').innerHTML = html;
+}
+
+function rec(teamObj) {
+  const r = teamObj.record;
+  return r ? `${r.wins}–${r.losses}` : '';
+}
+
+// ── Off-day / no live game view ──────────────────────────
+
+async function renderOffday() {
+  const today = todayStr();
+  const pastStart  = shiftDate(today, -20);
+  const futureEnd  = shiftDate(today, 45);
+
+  const [pastData, futureData] = await Promise.all([
+    get(`${API}/schedule?sportId=1&teamId=${TEAM_ID}&startDate=${pastStart}&endDate=${today}&hydrate=decisions,linescore,team`),
+    get(`${API}/schedule?sportId=1&teamId=${TEAM_ID}&startDate=${today}&endDate=${futureEnd}&hydrate=team`)
+  ]);
+
+  // Collect final games
+  const finals = [];
+  for (const d of (pastData.dates ?? [])) {
+    for (const g of d.games) {
+      if (g.status.abstractGameState === 'Final') {
+        finals.push({ ...g, dateStr: d.date });
+      }
+    }
+  }
+  const lastThree = finals.slice(-3).reverse();
+
+  // Next scheduled game
+  const upcoming = [];
+  for (const d of (futureData.dates ?? [])) {
+    for (const g of d.games) {
+      const s = g.status.detailedState;
+      if (['Scheduled', 'Pre-Game', 'Preview'].includes(s) ||
+          g.status.abstractGameState === 'Preview') {
+        upcoming.push(g);
+      }
+    }
+  }
+  const next = upcoming[0];
+
+  // Update subtitle
+  if (next) {
+    const opp = next.teams.home.team.id === TEAM_ID
+      ? next.teams.away.team.teamName
+      : next.teams.home.team.teamName;
+    document.getElementById('header-sub').textContent = `Next: vs ${opp}`;
+  } else {
+    document.getElementById('header-sub').textContent = '2026 Season';
+  }
+
+  let html = '';
+
+  // ── Next game card
+  if (next) {
+    const isHome = next.teams.home.team.id === TEAM_ID;
+    const oppTeam = isHome ? next.teams.away.team : next.teams.home.team;
+    const venue = next.venue?.name ?? (isHome ? 'Globe Life Field' : '');
+
+    html += `
+      <div class="section-label">Next Game</div>
+      <div class="next-card">
+        <div class="next-time">${fmtTime(next.gameDate)}</div>
+        <div class="next-date">${fmtDate(next.gameDate)}</div>
+        <div class="next-matchup">
+          <div class="next-vs-label">${isHome ? 'HOME' : 'AWAY'}</div>
+          <div class="next-opp">${isHome ? 'vs' : '@'} ${oppTeam.teamName}</div>
+        </div>
+        ${venue ? `<div class="next-venue">📍 ${venue}</div>` : ''}
+      </div>
+    `;
+  }
+
+  // ── Recent results
+  if (lastThree.length > 0) {
+    html += `<div class="section-label">Recent Results</div><div class="card">`;
+
+    for (const g of lastThree) {
+      const isHome = g.teams.home.team.id === TEAM_ID;
+      const rangers = isHome ? g.teams.home : g.teams.away;
+      const oppSide = isHome ? g.teams.away : g.teams.home;
+      const rRuns = rangers.score ?? 0;
+      const oRuns = oppSide.score ?? 0;
+      const wl = rRuns > oRuns ? 'W' : 'L';
+
+      const decision = wl === 'W'
+        ? (g.decisions?.winner?.fullName ?? '')
+        : (g.decisions?.loser?.fullName ?? '');
+      const decLabel = wl === 'W' ? 'W' : 'L';
+
+      html += `
+        <div class="result-row">
+          <div class="wl-badge ${wl}">${wl}</div>
+          <div class="result-info">
+            <div class="result-opp">${isHome ? 'vs' : '@'} ${oppSide.team.teamName}</div>
+            <div class="result-meta">
+              ${fmtShortDate(g.dateStr)}
+              ${decision ? ` · ${decLabel}: ${decision.split(' ').slice(-1)[0]}` : ''}
+            </div>
+          </div>
+          <div class="result-score ${wl}">${rRuns}–${oRuns}</div>
+        </div>
+      `;
+    }
+
+    html += `</div>`;
+  }
+
+  if (!html) {
+    html = `<div class="error-box">No game data available right now.</div>`;
+  }
+
+  document.getElementById('app').innerHTML = html;
+}
+
+// ── Error state ──────────────────────────────────────────
+
+function showError(msg) {
+  document.getElementById('header-sub').textContent = 'Could not load data';
+  document.getElementById('app').innerHTML = `
+    <div class="error-box">
+      <div style="font-size:28px;margin-bottom:10px">⚾</div>
+      <div>Could not load game data</div>
+      <div style="font-size:12px;opacity:.6;margin-top:6px">${msg}</div>
+      <button onclick="load()" style="margin-top:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:8px 20px;border-radius:10px;font-size:14px;cursor:pointer">Try Again</button>
+    </div>
+  `;
+}
+
+load();
+</script>
+</body>
+</html>
