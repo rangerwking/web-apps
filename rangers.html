@@ -139,20 +139,7 @@
     }
 
     /* ── Count ── */
-    .count-strip {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      border-top: 1px solid var(--border);
-      padding: 14px 20px;
-      gap: 8px;
-    }
-
-    .count-cell { text-align: center; }
-    .count-name {
-      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
-      text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
-    }
-
-    .dots { display: flex; gap: 5px; justify-content: center; }
+    .dots { display: flex; gap: 5px; }
 
     .dot {
       width: 13px; height: 13px; border-radius: 50%;
@@ -163,6 +150,27 @@
     .dot.b.on { background: var(--green); border-color: var(--green); }
     .dot.s.on { background: var(--red); border-color: var(--red); }
     .dot.o.on { background: #f97316; border-color: #f97316; }
+
+    /* ── Situation (diamond + count) ── */
+    .situation-strip {
+      display: flex;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      gap: 20px;
+    }
+
+    .diamond-svg { display: block; flex-shrink: 0; }
+
+    .count-wrap { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+    .count-row { display: flex; align-items: center; gap: 10px; }
+
+    .count-row-label {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted);
+      min-width: 52px;
+    }
 
     /* ── Matchup ── */
     .matchup {
@@ -450,18 +458,21 @@ async function renderLive(gamePk) {
         </div>
       </div>
 
-      <div class="count-strip">
-        <div class="count-cell">
-          <div class="count-name">Balls</div>
-          <div class="dots">${dots(balls, 4, 'b')}</div>
-        </div>
-        <div class="count-cell">
-          <div class="count-name">Strikes</div>
-          <div class="dots">${dots(strikes, 3, 's')}</div>
-        </div>
-        <div class="count-cell">
-          <div class="count-name">Outs</div>
-          <div class="dots">${dots(outs, 3, 'o')}</div>
+      <div class="situation-strip">
+        ${diamond(ls.offense)}
+        <div class="count-wrap">
+          <div class="count-row">
+            <div class="count-row-label">Balls</div>
+            <div class="dots">${dots(balls, 4, 'b')}</div>
+          </div>
+          <div class="count-row">
+            <div class="count-row-label">Strikes</div>
+            <div class="dots">${dots(strikes, 3, 's')}</div>
+          </div>
+          <div class="count-row">
+            <div class="count-row-label">Outs</div>
+            <div class="dots">${dots(outs, 3, 'o')}</div>
+          </div>
         </div>
       </div>
 
@@ -635,6 +646,43 @@ async function renderOffday() {
   }
 
   document.getElementById('app').innerHTML = html;
+}
+
+// ── Base runner diamond ──────────────────────────────────
+
+function diamond(offense) {
+  const first  = !!offense?.first;
+  const second = !!offense?.second;
+  const third  = !!offense?.third;
+
+  function base(cx, cy, on) {
+    const h = 9;
+    const fill   = on ? '#f5c518' : 'rgba(255,255,255,0.07)';
+    const stroke = on ? '#f5c518' : 'rgba(255,255,255,0.2)';
+    const filter = on ? ' filter="url(#baseGlow)"' : '';
+    return `<polygon points="${cx},${cy-h} ${cx+h},${cy} ${cx},${cy+h} ${cx-h},${cy}"
+      fill="${fill}" stroke="${stroke}" stroke-width="1.5"${filter}/>`;
+  }
+
+  return `<svg class="diamond-svg" viewBox="0 0 100 100" width="88" height="88" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="baseGlow" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <polygon points="50,8 92,50 50,92 8,50"
+      fill="rgba(15,40,15,0.7)" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+    <line x1="8"  y1="50" x2="50" y2="8"  stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <line x1="50" y1="8"  x2="92" y2="50" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <line x1="92" y1="50" x2="50" y2="92" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <line x1="50" y1="92" x2="8"  y2="50" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    ${base(50, 8,  second)}
+    ${base(92, 50, first)}
+    ${base(8,  50, third)}
+    <polygon points="50,87 57,93 57,99 43,99 43,93"
+      fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+  </svg>`;
 }
 
 // ── Error state ──────────────────────────────────────────
